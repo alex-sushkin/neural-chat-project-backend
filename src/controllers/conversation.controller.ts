@@ -4,6 +4,7 @@ import {
     listMessages,
     listUserConversations,
     sendMessage,
+    deleteConversation,
 } from '../services/conversation.service';
 import { askAI } from '../services/ai.service';
 
@@ -67,5 +68,18 @@ export async function askAiForConversation(req: Request, res: Response) {
 
     const answer = await askAI(messagesForAi);
     const aiMessage = await sendMessage(Number(id), userId, answer, true);
+
     res.json({ answer, aiMessage });
+}
+
+export async function deleteConversationById(req: Request, res: Response) {
+    const userId = (req as any).userId as number;
+    const { id } = req.params;
+    try {
+        await deleteConversation(Number(id), userId);
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Error deleting conversation:', error);
+        res.status(500).json({ error: 'Failed to delete conversation' });
+    }
 }
