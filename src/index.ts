@@ -1,30 +1,27 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { PrismaClient } from '@prisma/client';
+import http from 'http';
+import { Server } from 'socket.io';
+import routes from './routes';
+import { errorMiddleware } from './utils/errorHandler';
+import { registerChatSocket } from './sockets/chat.socket';
+import { setIO } from './sockets/io';
 
-const prisma = new PrismaClient();
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: { origin: '*', methods: ['GET', 'POST'] },
+});
+setIO(io);
+registerChatSocket(io);
 
 app.use(cors());
 app.use(express.json());
 
-// Регистрация
-app.post('/api/register', async (req, res) => {
-    const { username, email, password } = req.body;
-    try {
-        const user = await prisma.user.create({
-            data: { username, email, password },
-        });
-        res.json(user);
-    } catch (e) {
-        res.status(400).json({ error: 'User already exists' });
-    }
-});
+app.use('/api', routes);
 
-// Получить все сообщения
-app.get('/api/messages', async (req, res) => {
-    const messages = await prisma.message.findMany();
-    res.json(messages);
-});
+app.use(errorMiddleware);
 
-app.listen(4000, () => console.log('API running on http://localhost:4000'));
+const PORT = process.env.PORT ? Number(process.env.PORT) : 4000;
+server.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
